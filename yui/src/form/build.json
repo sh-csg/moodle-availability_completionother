@@ -1,0 +1,10 @@
+{
+    "name": "moodle-availability_completionother-form",
+        "builds": {
+        "moodle-availability_completionother-form": {
+            "jsfiles": [
+                "form.js"
+            ]
+        }
+    }
+}
