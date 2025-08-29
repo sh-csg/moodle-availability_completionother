@@ -166,18 +166,25 @@ class condition extends \core_availability\condition {
      *                this item
      */
     public function get_description($full, $not, \core_availability\info $info) {
+        global $DB;
         $str = 'requires_';
-        $modname = '';
+        $modulename = '';
+        $coursename = '';
 
         // Get name for module.
-        $modinfo = $info->get_modinfo();
-        if (!array_key_exists($this->cmid, $modinfo->cms) || $modinfo->cms[$this->cmid]->deletioninprogress) {
+        $cm = $DB->get_record('course_modules', ['id' => $this->cmid], '*', IGNORE_MISSING);
+        if (!$cm || !empty($cm->deletioninprogress)) {
             $modulename = get_string('missing', 'availability_completion');
         } else {
-            $modulename = self::description_cm_name($modinfo->cms[$this->cmid]->id);
-            $coursename = $this->description_callback([
-                'courseid' => $this->courseid,
+            $modulename = $this->description_callback([
+                'type' => 'cm',
                 'cmid' => $this->cmid,
+                'courseid' => $this->courseid,
+            ]);
+            $coursename = $this->description_callback([
+                'type' => 'course',
+                'cmid' => $this->cmid,
+                'courseid' => $this->courseid,
             ]);
         }
 
@@ -292,12 +299,26 @@ class condition extends \core_availability\condition {
      * @return string
      */
     public static function get_description_callback_value(\course_modinfo $modinfo, \context $context, array $params): string {
-        $courseid = $params[0];
-        $course = $modinfo->get_course($courseid);
+        $type = $params[0];
         $cmid = $params[1];
+        $courseid = $params[2];
+        $modinfo = get_fast_modinfo($courseid);
+        $course = $modinfo->get_course($courseid);
         $cm = $modinfo->get_cm($cmid);
         $format = course_get_format($course);
         $courseurl = $format->get_view_url($cm->sectionnum ?? 0);
-        return \html_writer::link($courseurl->out(), $course->fullname, ['data-course-name-for' => $course->id]);
+        switch ($type) {
+            case 'cm':
+                $modulename = format_string($cm->get_name(), true, ['context' => $context]);
+                if ($cm->has_view() && $cm->get_user_visible()) {
+                    return \html_writer::link($cm->get_url(), $modulename, ['data-cm-name-for' => $cm->id]);
+                } else {
+                    return \html_writer::span($modulename, '', ['data-cm-name-for' => $cm->id]);
+                }
+            case 'course':
+                return \html_writer::link($courseurl->out(), $course->fullname, ['data-course-name-for' => $course->id]);
+        }
+        return '';
+        
     }
 }
