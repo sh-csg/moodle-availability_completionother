@@ -319,6 +319,5 @@ class condition extends \core_availability\condition {
                 return \html_writer::link($courseurl->out(), $course->fullname, ['data-course-name-for' => $course->id]);
         }
         return '';
-        
     }
 }
